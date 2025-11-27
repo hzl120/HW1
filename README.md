@@ -1,33 +1,78 @@
-在傳統的 Q-Learning 中，我們使用一個巨大的表格（Q-Table）來記錄每一個狀態（State）採取某個動作（Action）後預期能獲得的分數（Q-Value）。
+### 1. 從 Q-Table 到 Q-Network
 
-DQN 的解法： 把這個「表格」換成一個 「神經網路」 (Neural Network)。
-我們不再查表，而是把畫面（狀態）輸入給神經網路，讓它預測每個動作的 Q-Value。這就像是用一個大腦來判斷現在該做什麼，而不是去翻一本無限厚的字典。
+在傳統的 **Q-Learning** 中，我們使用一個巨大的表格 (**Q-Table**) 來記錄每一個狀態 (**State**) 採取某個動作 (**Action**) 後預期能獲得的分數 (**Q-Value**)。
 
-2. DQN 的核心運作流程DQN 的目標是訓練一個神經網路來逼近最佳的 Q 函數。輸入 (State)： 通常是遊戲畫面的像素 (Pixels) 或者感測器的數值。處理 (Neural Network)： 透過卷積神經網路 (CNN) 或全連接層 (MLP) 處理資訊。輸出 (Q-Values)： 網路輸出每個可能動作（如：上、下、左、右）的分數。決策 (Action)： Agent 選擇分數最高的動作（或者偶爾隨機探索）。學習 (Update)： 根據動作後的獎勵 (Reward) 和下一個狀態，利用 貝爾曼方程式 (Bellman Equation) 來更新網路的權重。
+* **DQN 的解法：** 把這個「表格」換成一個 **「神經網路」 (Neural Network)**。
+* 我們不再查表，而是把畫面（狀態）輸入給神經網路，讓它**預測**每個動作的 Q-Value。這就像是用一個大腦來判斷現在該做什麼，而不是去翻一本無限厚的字典。
 
-<img width="372" height="81" alt="Image" src="https://github.com/user-attachments/assets/85ba884d-b5bc-4af0-b689-e9cc5f95c0c8" />
+### 2. DQN 的核心運作流程
 
-<img width="823" height="502" alt="Image" src="https://github.com/user-attachments/assets/614044d3-c455-4705-b412-338f25514a0c" />
+DQN 的目標是訓練一個神經網路來逼近最佳的 Q 函數。
+
+1.  **輸入 (State)：** 通常是遊戲畫面的像素 (Pixels) 或者感測器的數值。
+2.  **處理 (Neural Network)：** 透過卷積神經網路 (CNN) 或全連接層 (MLP) 處理資訊。
+3.  **輸出 (Q-Values)：** 網路輸出每個可能動作（如：上、下、左、右）的分數。
+4.  **決策 (Action)：** Agent 選擇分數最高的動作（或者偶爾隨機探索）。
+5.  **學習 (Update)：** 根據動作後的獎勵 (Reward) 和下一個狀態，利用 **貝爾曼方程式 (Bellman Equation)** 來更新網路的權重。
+
+$$Q(s, a) \leftarrow r + \gamma \max_{a'} Q(s', a')$$
+
+
+### 1. 左邊： $$Q(s, a)$$
+* **意義：** 這代表我們想要求的答案 —— 「在狀態 $$s$$ 做了動作 $$a$$，到底值多少分？」
+* **箭頭 ($$\leftarrow$$)：** 代表「更新」。意思是我們用右邊算出來的新數值，來覆蓋或更新左邊舊的數值。
+
+### 2. 右邊第一項： $r$
+* **意義：** 眼前的利益 (Immediate Reward)。
+* **例子：** 瑪利歐撞磚塊拿到 10 分。這是實打實已經拿到手的。
+
+### 3. 右邊第二項： $\gamma \max_{a'} Q(s', a')$
+* **意義：** 未來的潛力 (Discounted Future Value)。
+* **$\gamma$ (Gamma)：** 折扣因子（通常是 0.9 或 0.99）。因為未來的承諾不如現在的現金值錢，所以要打個折。
+* **$\max_{a'} Q(s', a')$：** 這是假設到了下一步 ($s'$) 之後，我們會選那邊最好的動作來做。這代表我們對未來保持「樂觀」與「貪婪」的估計。
 
 
 
+### 3. DQN 的兩大關鍵技術 (Secret Sauce)
 
-
-3. DQN 的兩大關鍵技術 (Secret Sauce)
 單純把 Q-Learning 套用在神經網路上通常會失敗（訓練不穩定），DQN 引入了兩個關鍵機制來解決這個問題：
-A. 經驗回放 (Experience Replay)
-問題： 遊戲中的數據是連續的（這一秒的畫面跟下一秒很像），這種高度相關性會讓神經網路「學偏了」或導致訓練發散。
-解法： 建立一個 Replay Buffer (記憶庫)。Agent 玩遊戲時，把經歷過的 (狀態, 動作, 獎勵, 下一個狀態) 存進去。訓練時，隨機抽取一小批過往的經驗來訓練。
-好處： 打破了時間的相關性，讓訓練數據分佈更均勻，訓練更穩定。
 
+#### A. 經驗回放 (Experience Replay)
+* **問題：** 遊戲中的數據是連續的（這一秒的畫面跟下一秒很像），這種高度相關性會讓神經網路「學偏了」或導致訓練發散。
+* **解法：** 建立一個 **Replay Buffer (記憶庫)**。Agent 玩遊戲時，把經歷過的 `(狀態, 動作, 獎勵, 下一個狀態)` 存進去。訓練時，**隨機抽取**一小批過往的經驗來訓練。
+* **好處：** 打破了時間的相關性，讓訓練數據分佈更均勻，訓練更穩定。
 
-B. 目標網路 (Target Network)
-問題： 在訓練時，我們用網路預測的值來更新同一個網路。這就像是「一邊追著自己的尾巴一邊跑」，目標一直在變，導致訓練很難收斂。
-解法： 建立兩個結構一樣的網路：
-Main Network (評估網路)： 負責即時行動，參數隨時更新。
-Target Network (目標網路)： 負責計算訓練目標，參數固定一段時間才更新一次（從 Main Network 複製過來）。
-好處： 讓學習的目標暫時固定住，就像射箭時靶心不動，學習效率會高很多。
+#### B. 目標網路 (Target Network)
+* **問題：** 在訓練時，我們用網路預測的值來更新同一個網路。這就像是「一邊追著自己的尾巴一邊跑」，目標一直在變，導致訓練很難收斂。
+* **解法：** 建立兩個結構一樣的網路：
+    1.  **Main Network (評估網路)：** 負責即時行動，參數隨時更新。
+    2.  **Target Network (目標網路)：** 負責計算訓練目標，參數**固定一段時間**才更新一次（從 Main Network 複製過來）。
+* **好處：** 讓學習的目標暫時固定住，就像射箭時靶心不動，學習效率會高很多。
+  
+### 1. 損失函數 (Loss Function)
 
-<img width="847" height="475" alt="Image" src="https://github.com/user-attachments/assets/eea0bc22-6f20-4659-858f-f0b2f8ed2250" />
+DQN 使用 **均方誤差 (Mean Squared Error, MSE)** 來計算預測值與目標值之間的差距。這就是我們需要最小化的那個「公式」：
 
-<img width="877" height="537" alt="Image" src="https://github.com/user-attachments/assets/3cde6a0e-dec7-4bb8-b2ec-155700273699" />
+$$L(\theta) = \mathbb{E} \left[ \left( \underbrace{y_i}_{\text{Target}} - \underbrace{Q(s_i, a_i; \theta)}_{\text{Prediction}} \right)^2 \right]$$
+
+**公式拆解：**
+
+* $L(\theta)$：損失值 (Loss)，越小代表網路預測越準。
+* $\theta$：當前神經網路 (Main Network) 的權重參數。
+* $Q(s_i, a_i; \theta)$：**預測值**。這是當前網路在狀態 $s_i$ 下，針對動作 $a_i$ 所預測出來的分數。
+* $y_i$：**目標值**。這是我們認為比較正確的標準（由下方的公式計算得出）。
+
+### 2. 目標值 (Target Value) - $y_i$
+
+這是 DQN 最關鍵的部分。目標值是根據 **貝爾曼方程式 (Bellman Equation)** 計算出來的：
+
+$$y_i = r_i + \gamma \max_{a'} Q(s'_i, a'; \theta^-)$$
+
+**公式拆解：**
+
+* $r_i$ (**Reward**)：實際獲得的獎勵。這是這次行動最真實的回饋。
+* $\gamma$ (**Gamma**)：折扣因子 (Discount Factor)，通常設為 0.99。代表我們多重視未來的獎勵。
+* $\max_{a'} Q(s'_i, a'; \theta^-)$：**對未來的預估**。
+    * $s'_i$：採取動作後進入的「下一個狀態」。
+    * $a'$：在下一個狀態中，可能採取的最佳動作。
+    * $\theta^-$ (**Target Network**)：注意這裡用的是 $\theta^-$ 而不是 $\theta$。這代表計算目標值時，使用的是參數被固定住的 **目標網路 (Target Network)**，而不是正在訓練的網路。這能讓訓練目標更穩定。
